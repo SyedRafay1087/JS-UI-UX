@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>JS Site</title></head>
+<body>
+<script>
+(function() {
+
+  /* ── TOKENS ─────────────────────────────────────────────── */
+  const T = {
+    bg:       '#0a0a0a',
+    surface:  '#111111',
+    border:   '#222222',
+    accent:   '#e8ff47',
+    text:     '#f0ede6',
+    muted:    '#666666',
+    font:     "'DM Serif Display', Georgia, serif",
+    mono:     "'JetBrains Mono', monospace",
+  };
+
+  /* ── HELPERS ─────────────────────────────────────────────── */
+  function el(tag, styles, attrs) {
+    const e = document.createElement(tag);
+    if (styles) Object.assign(e.style, styles);
+    if (attrs)  Object.entries(attrs).forEach(([k,v]) => e.setAttribute(k,v));
+    return e;
+  }
+  function text(str) { return document.createTextNode(str); }
+  function append(parent, ...kids) { kids.forEach(k => parent.appendChild(k)); return parent; }
+  function css(rules) {
+    const s = document.createElement('style');
+    s.textContent = rules;
+    document.head.appendChild(s);
+  }
+
+  /* ── GLOBAL STYLES ────────────────────────────────────────── */
+  css(`
+    @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=JetBrains+Mono:wght@400;600&display=swap');
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body  { background: ${T.bg}; color: ${T.text}; font-family: ${T.mono}; overflow-x: hidden; }
+    a     { color: inherit; text-decoration: none; }
+    ::selection { background: ${T.accent}; color: #000; }
+    .fade-in { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
+    .fade-in.visible { opacity: 1; transform: translateY(0); }
+    .tag:hover { background: ${T.accent}; color: #000; cursor: default; transition: .2s; }
+    nav a:hover { color: ${T.accent}; }
+    .card:hover { border-color: ${T.accent}33; transform: translateY(-2px); }
+    .cta:hover  { background: ${T.accent}; color: #000; }
+    .social-link:hover { color: ${T.accent}; transform: scale(1.1); }
+    @keyframes ticker { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+    @keyframes cursor-blink { 0%,100%{opacity:1} 50%{opacity:0} }
+    @keyframes pulse-dot { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.5);opacity:.5} }
+  `);
+
+  /* ── NAV ─────────────────────────────────────────────────── */
+  function buildNav() {
+    const nav = el('nav', {
+      position: 'fixed', top: '0', left: '0', right: '0', zIndex: '100',
+      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+      padding: '1.25rem 3rem',
+      borderBottom: `1px solid ${T.border}`,
+      background: `${T.bg}e6`,
+      backdropFilter: 'blur(12px)',
+      fontFamily: T.mono, fontSize: '13px', letterSpacing: '.06em',
+    });
+
+    const logo = el('span', { fontFamily: T.font, fontSize: '1.3rem', letterSpacing: '-.02em', color: T.text });
+    logo.textContent = 'AXIOM';
+
+    const links = el('div', { display: 'flex', gap: '2.5rem' });
+    ['Work', 'About', 'Services', 'Contact'].forEach(label => {
+      const a = el('a', { color: T.muted, transition: 'color .2s', letterSpacing: '.08em', fontSize: '12px' });
+      a.href = '#' + label.toLowerCase();
+      a.className = 'nav-link';
+      a.textContent = label;
+      links.appendChild(a);
+    });
+
+    const badge = el('div', {
+      display: 'flex', alignItems: 'center', gap: '8px',
+      background: '#1a1a1a', border: `1px solid ${T.border}`,
+      borderRadius: '100px', padding: '6px 14px',
+      fontSize: '11px', color: T.muted,
+    });
+    const dot = el('span', {
+      width: '6px', height: '6px', borderRadius: '50%',
+      background: '#4ade80', display: 'inline-block',
+    });
+    dot.style.animation = 'pulse-dot 2s ease-in-out infinite';
+    badge.appendChild(dot);
+    badge.appendChild(text('Available for work'));
+
+    append(nav, logo, links, badge);
+    return nav;
+  }
+
+  /* ── TICKER ──────────────────────────────────────────────── */
+  function buildTicker() {
+    const wrap = el('div', {
+      overflow: 'hidden', borderBottom: `1px solid ${T.border}`,
+      padding: '10px 0', background: T.surface,
+      fontFamily: T.mono, fontSize: '11px', color: T.muted,
+      letterSpacing: '.1em', whiteSpace: 'nowrap',
+    });
+    const words = ['DESIGN', '✦', 'DEVELOPMENT', '✦', 'INTERACTION', '✦', 'MOTION', '✦', 'BRANDING', '✦'];
+    const inner = el('span', { display: 'inline-block' });
+    const full = (words.join('  ') + '  ').repeat(6);
+    inner.textContent = full;
+    inner.style.animation = 'ticker 30s linear infinite';
+    wrap.appendChild(inner);
+    return wrap;
+  }
+
+  /* ── HERO ────────────────────────────────────────────────── */
+  function buildHero() {
+    const section = el('section', {
+      minHeight: '100vh', display: 'flex', flexDirection: 'column',
+      justifyContent: 'flex-end', padding: '8rem 3rem 4rem',
+      position: 'relative', overflow: 'hidden',
+      borderBottom: `1px solid ${T.border}`,
+    });
+    section.id = 'hero';
+
+    // Grid background
+    const grid = el('div', {
+      position: 'absolute', inset: '0', opacity: '.03',
+      backgroundImage: `
+        linear-gradient(${T.text} 1px, transparent 1px),
+        linear-gradient(90deg, ${T.text} 1px, transparent 1px)`,
+      backgroundSize: '48px 48px',
+      pointerEvents: 'none',
+    });
+
+    // Big number
+    const num = el('div', {
+      position: 'absolute', right: '2rem', top: '8rem',
+      fontFamily: T.font, fontSize: 'clamp(120px, 20vw, 280px)',
+      color: `${T.text}06`, lineHeight: '1', userSelect: 'none',
+      pointerEvents: 'none',
+    });
+    num.textContent = '01';
+
+    const eyebrow = el('p', {
+      fontFamily: T.mono, fontSize: '11px', letterSpacing: '.2em',
+      color: T.accent, marginBottom: '1.5rem', textTransform: 'uppercase',
+    });
+    eyebrow.textContent = '— Digital Studio Based in NYC';
+
+    const h1 = el('h1', {
+      fontFamily: T.font, fontSize: 'clamp(3rem, 8vw, 7.5rem)',
+      lineHeight: '1.02', letterSpacing: '-.03em',
+      color: T.text, maxWidth: '900px', marginBottom: '2.5rem',
+    });
+    h1.innerHTML = 'We craft<br><em style="color:'+T.accent+';font-style:normal">interfaces</em><br>people remember.';
+
+    // Cursor blink on last char
+    const cur = el('span', { borderRight: `3px solid ${T.accent}`, marginLeft: '4px' });
+    cur.style.animation = 'cursor-blink 1.2s step-end infinite';
+    h1.appendChild(cur);
+
+    const row = el('div', { display: 'flex', alignItems: 'center', gap: '2rem', flexWrap: 'wrap' });
+
+    const cta = el('a', {
+      display: 'inline-block', padding: '14px 32px',
+      border: `1px solid ${T.text}`, borderRadius: '100px',
+      fontFamily: T.mono, fontSize: '13px', letterSpacing: '.08em',
+      color: T.text, transition: 'all .25s',
+    });
+    cta.className = 'cta';
+    cta.href = '#work';
+    cta.textContent = 'View Selected Work →';
+
+    const sub = el('p', { color: T.muted, fontSize: '13px', maxWidth: '360px', lineHeight: '1.7' });
+    sub.textContent = 'A small, tight-knit studio pushing what the browser can do — one pixel at a time.';
+
+    append(row, cta, sub);
+    append(section, grid, num, eyebrow, h1, row);
+    return section;
+  }
+
+  /* ── WORK ────────────────────────────────────────────────── */
+  const PROJECTS = [
+    { n:'01', title:'Meridian OS', tags:['UI/UX','Motion','React'], year:'2024',
+      desc:'A new operating system interface built for clarity and speed.', color:'#e8ff47' },
+    { n:'02', title:'Lune Finance', tags:['Web App','Design','Data Viz'], year:'2024',
+      desc:'Personal finance platform rethought from the ground up.', color:'#7c6cfc' },
+    { n:'03', title:'Forma Studio', tags:['Branding','3D','Web'], year:'2023',
+      desc:'Identity and digital presence for a Copenhagen architecture firm.', color:'#ff6b6b' },
+    { n:'04', title:'Driftless', tags:['iOS App','UX Research'], year:'2023',
+      desc:'Minimal travel companion with offline-first architecture.', color:'#4ade80' },
+  ];
+
+  function buildWork() {
+    const section = el('section', { padding: '6rem 3rem', borderBottom: `1px solid ${T.border}` });
+    section.id = 'work';
+
+    const header = el('div', { display:'flex', justifyContent:'space-between', alignItems:'baseline', marginBottom:'3rem' });
+    const h2 = el('h2', { fontFamily: T.font, fontSize: 'clamp(2rem,5vw,3.5rem)', letterSpacing:'-.03em' });
+    h2.textContent = 'Selected Work';
+    const count = el('span', { fontFamily: T.mono, fontSize: '12px', color: T.muted, letterSpacing:'.1em' });
+    count.textContent = `(${PROJECTS.length} Projects)`;
+    append(header, h2, count);
+
+    const grid = el('div', {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+      gap: '1px', border: `1px solid ${T.border}`,
+    });
+
+    PROJECTS.forEach(p => {
+      const card = el('div', {
+        padding: '2rem', background: T.surface,
+        borderRight: `1px solid ${T.border}`,
+        transition: 'all .3s', cursor: 'pointer',
+        position: 'relative', overflow: 'hidden',
+      });
+      card.className = 'card fade-in';
+
+      const accent_line = el('div', {
+        position:'absolute', top:'0', left:'0', right:'0',
+        height:'2px', background: p.color, transform:'scaleX(0)',
+        transformOrigin:'left', transition:'transform .4s ease',
+      });
+      card.addEventListener('mouseenter', () => accent_line.style.transform = 'scaleX(1)');
+      card.addEventListener('mouseleave', () => accent_line.style.transform = 'scaleX(0)');
+
+      const num = el('p', { fontFamily: T.mono, fontSize: '11px', color: T.muted, letterSpacing:'.1em', marginBottom:'1.5rem' });
+      num.textContent = p.n + ' / ' + p.year;
+
+      const title = el('h3', { fontFamily: T.font, fontSize:'1.6rem', letterSpacing:'-.02em', marginBottom:'.75rem' });
+      title.textContent = p.title;
+
+      const desc = el('p', { fontSize: '13px', color: T.muted, lineHeight:'1.7', marginBottom:'1.5rem' });
+      desc.textContent = p.desc;
+
+      const tags = el('div', { display:'flex', gap:'6px', flexWrap:'wrap' });
+      p.tags.forEach(t => {
+        const tag = el('span', {
+          display:'inline-block', padding:'4px 10px',
+          border:`1px solid ${T.border}`, borderRadius:'100px',
+          fontSize:'11px', color: T.muted, letterSpacing:'.06em',
+          transition:'all .2s',
+        });
+        tag.className = 'tag';
+        tag.textContent = t;
+        tags.appendChild(tag);
+      });
+
+      append(card, accent_line, num, title, desc, tags);
+      grid.appendChild(card);
+    });
+
+    append(section, header, grid);
+    return section;
+  }
+
+  /* ── STATS ───────────────────────────────────────────────── */
+  function buildStats() {
+    const section = el('section', {
+      display:'grid', gridTemplateColumns:'repeat(4,1fr)',
+      borderBottom: `1px solid ${T.border}`,
+    });
+
+    const stats = [
+      { val:'48', label:'Projects Shipped' },
+      { val:'12', label:'Countries Reached' },
+      { val:'6+', label:'Years of Practice' },
+      { val:'∞',  label:'Cups of Coffee' },
+    ];
+
+    stats.forEach((s, i) => {
+      const cell = el('div', {
+        padding:'3rem 2rem', borderRight: i<3 ? `1px solid ${T.border}` : 'none',
+        textAlign:'center',
+      });
+      cell.className = 'fade-in';
+      const val = el('div', { fontFamily: T.font, fontSize:'clamp(2.5rem,5vw,4rem)', color: T.accent, letterSpacing:'-.04em', marginBottom:'.5rem' });
+      val.textContent = s.val;
+      const lbl = el('p', { fontFamily: T.mono, fontSize:'11px', color: T.muted, letterSpacing:'.12em', textTransform:'uppercase' });
+      lbl.textContent = s.label;
+      append(cell, val, lbl);
+      section.appendChild(cell);
+    });
+
+    return section;
+  }
+
+  /* ── ABOUT ───────────────────────────────────────────────── */
+  function buildAbout() {
+    const section = el('section', {
+      padding:'6rem 3rem', borderBottom:`1px solid ${T.border}`,
+      display:'grid', gridTemplateColumns:'1fr 1fr', gap:'4rem',
+    });
+    section.id = 'about';
+
+    const left = el('div');
+    const eyebrow = el('p', { fontFamily:T.mono, fontSize:'11px', letterSpacing:'.2em', color:T.accent, textTransform:'uppercase', marginBottom:'1.5rem' });
+    eyebrow.textContent = '— About the Studio';
+    const h2 = el('h2', { fontFamily:T.font, fontSize:'clamp(2rem,4vw,3rem)', letterSpacing:'-.03em', lineHeight:'1.1' });
+    h2.textContent = 'Design is the intersection of empathy & craft.';
+    append(left, eyebrow, h2);
+
+    const right = el('div', { display:'flex', flexDirection:'column', justifyContent:'flex-end', gap:'1.5rem' });
+    [
+      'We are a boutique studio that partners with startups and established brands to create digital experiences that are both beautiful and functional.',
+      'Our process is collaborative, iterative, and deeply user-centered. We believe the best products emerge from the tension between artistic ambition and practical constraint.',
+    ].forEach(txt => {
+      const p = el('p', { color:T.muted, lineHeight:'1.8', fontSize:'14px' });
+      p.textContent = txt;
+      right.appendChild(p);
+    });
+
+    const skills = el('div', { display:'flex', gap:'8px', flexWrap:'wrap', marginTop:'1rem' });
+    ['Figma','React','Three.js','GSAP','Framer','WebGL','Next.js','TypeScript'].forEach(skill => {
+      const s = el('span', {
+        padding:'5px 12px', border:`1px solid ${T.border}`,
+        borderRadius:'4px', fontSize:'11px', color:T.muted,
+        fontFamily:T.mono, letterSpacing:'.04em', transition:'all .2s',
+      });
+      s.className = 'tag';
+      s.textContent = skill;
+      skills.appendChild(s);
+    });
+    right.appendChild(skills);
+
+    section.className = 'fade-in';
+    append(section, left, right);
+    return section;
+  }
+
+  /* ── CONTACT ─────────────────────────────────────────────── */
+  function buildContact() {
+    const section = el('section', {
+      padding:'6rem 3rem', textAlign:'center',
+      background: T.surface, borderBottom:`1px solid ${T.border}`,
+      position:'relative', overflow:'hidden',
+    });
+    section.id = 'contact';
+
+    const big = el('div', {
+      fontFamily:T.font, fontSize:'clamp(60px,12vw,160px)',
+      color:`${T.text}04`, position:'absolute', top:'50%', left:'50%',
+      transform:'translate(-50%,-50%)', whiteSpace:'nowrap',
+      userSelect:'none', pointerEvents:'none', lineHeight:'1',
+    });
+    big.textContent = 'SAY HELLO';
+
+    const eyebrow = el('p', { fontFamily:T.mono, fontSize:'11px', letterSpacing:'.2em', color:T.accent, textTransform:'uppercase', marginBottom:'1.5rem' });
+    eyebrow.textContent = '— Get In Touch';
+
+    const h2 = el('h2', { fontFamily:T.font, fontSize:'clamp(2rem,6vw,5rem)', letterSpacing:'-.04em', lineHeight:'1.05', marginBottom:'2rem' });
+    h2.textContent = "Let's build\nsomething great.";
+    h2.style.whiteSpace = 'pre-line';
+
+    const email = el('a', {
+      display:'inline-block', padding:'16px 40px',
+      border:`1px solid ${T.text}`, borderRadius:'100px',
+      fontFamily:T.mono, fontSize:'14px', letterSpacing:'.06em',
+      color:T.text, transition:'all .25s', marginBottom:'3rem',
+    });
+    email.className = 'cta';
+    email.href = 'mailto:hello@axiom.studio';
+    email.textContent = 'hello@axiom.studio';
+
+    const socials = el('div', { display:'flex', justifyContent:'center', gap:'2rem' });
+    ['Twitter','Instagram','GitHub','Dribbble'].forEach(s => {
+      const a = el('a', { fontFamily:T.mono, fontSize:'12px', color:T.muted, letterSpacing:'.08em', transition:'all .2s' });
+      a.className = 'social-link';
+      a.href = '#';
+      a.textContent = s;
+      socials.appendChild(a);
+    });
+
+    section.className += ' fade-in';
+    append(section, big, eyebrow, h2, email, socials);
+    return section;
+  }
+
+  /* ── FOOTER ──────────────────────────────────────────────── */
+  function buildFooter() {
+    const footer = el('footer', {
+      display:'flex', justifyContent:'space-between', alignItems:'center',
+      padding:'1.5rem 3rem', fontFamily:T.mono, fontSize:'11px',
+      color:T.muted, letterSpacing:'.06em',
+    });
+    const left = el('span');
+    left.textContent = '© 2025 Axiom Studio. All rights reserved.';
+    const right = el('span');
+    right.textContent = 'Built with pure JavaScript ✦';
+    append(footer, left, right);
+    return footer;
+  }
+
+  /* ── SCROLL OBSERVER ─────────────────────────────────────── */
+  function initObserver() {
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); }
+      });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.fade-in').forEach(el => obs.observe(el));
+  }
+
+  /* ── MOUNT ───────────────────────────────────────────────── */
+  document.body.style.background = T.bg;
+
+  const main = el('main');
+  append(main,
+    buildHero(),
+    buildTicker(),
+    buildWork(),
+    buildStats(),
+    buildAbout(),
+    buildContact(),
+    buildFooter(),
+  );
+
+  append(document.body,
+    buildNav(),
+    main,
+  );
+
+  // Responsive tweak for stats grid
+  css(`
+    @media (max-width: 768px) {
+      section[id="about"] { grid-template-columns: 1fr !important; gap: 2rem !important; }
+      section:has(.card) { padding: 3rem 1.5rem !important; }
+      nav { padding: 1rem 1.5rem !important; }
+      nav > div:nth-child(2) { display: none; }
+    }
+    @media (max-width: 600px) {
+      section[style*="repeat(4,1fr)"] { grid-template-columns: repeat(2,1fr) !important; }
+    }
+  `);
+
+  setTimeout(initObserver, 100);
+
+})();
+</script>
+</body>
+</html>
